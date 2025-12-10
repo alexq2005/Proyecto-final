@@ -12,7 +12,7 @@ def inicializar_base_de_datos():
     with sqlite3.connect(DB_NAME) as connection:
         try:
             cursor = connection.cursor()
-            
+
             # Crear tabla de productos
             query_sql = """
                 CREATE TABLE IF NOT EXISTS productos (
@@ -26,7 +26,7 @@ def inicializar_base_de_datos():
                 )
             """
             cursor.execute(query_sql)
-            
+
             # Crear tabla de configuración
             config_sql = """
                 CREATE TABLE IF NOT EXISTS configuracion (
@@ -35,23 +35,23 @@ def inicializar_base_de_datos():
                 )
             """
             cursor.execute(config_sql)
-            
+
             # Migración: Agregar columnas si no existen (para bases de datos antiguas)
             cursor.execute("PRAGMA table_info(productos)")
             columnas_existentes = [columna[1] for columna in cursor.fetchall()]
-            
+
             if 'stock_minimo' not in columnas_existentes:
                 cursor.execute("ALTER TABLE productos ADD COLUMN stock_minimo INTEGER NOT NULL DEFAULT 5")
                 print(f"{Fore.YELLOW}⚙️ Migración: Columna 'stock_minimo' agregada.")
-            
+
             if 'stock_maximo' not in columnas_existentes:
                 cursor.execute("ALTER TABLE productos ADD COLUMN stock_maximo INTEGER NOT NULL DEFAULT 50")
                 print(f"{Fore.YELLOW}⚙️ Migración: Columna 'stock_maximo' agregada.")
-            
+
             if 'descripcion' not in columnas_existentes:
                 cursor.execute("ALTER TABLE productos ADD COLUMN descripcion TEXT")
                 print(f"{Fore.YELLOW}⚙️ Migración: Columna 'descripcion' agregada.")
-            
+
             connection.commit()
         except sqlite3.Error as e:
             print_message_error(f"Error al crear la tabla: {e}")
@@ -143,6 +143,15 @@ def productos_stock_alto():
         cursor = connection.cursor()
         query_sql = "SELECT * FROM productos WHERE cantidad >= stock_maximo"
         cursor.execute(query_sql)
+        return cursor.fetchall()
+
+def low_stock_products(limit):
+    """Obtiene productos con stock menor o igual al límite."""
+    with sqlite3.connect(DB_NAME) as connection:
+        cursor = connection.cursor()
+        query_sql = "SELECT * FROM productos WHERE cantidad <= ?"
+        params = (limit,)
+        cursor.execute(query_sql, params)
         return cursor.fetchall()
 
 # ============= Funciones de Configuración =============
